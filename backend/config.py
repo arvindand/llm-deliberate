@@ -181,25 +181,25 @@ DEFAULT_MODELS = {
         "pricing": {"prompt": 0.0025 / 1000, "completion": 0.01 / 1000},
         "context_window": 128000,
     },
-    "gpt-4-turbo": {
-        "id": "openai/gpt-4-turbo",
-        "name": "GPT-4 Turbo",
+    "gpt-5.1": {
+        "id": "openai/gpt-5.1",
+        "name": "GPT-5.1",
         "provider": "openai",
-        "pricing": {"prompt": 0.01 / 1000, "completion": 0.03 / 1000},
-        "context_window": 128000,
+        "pricing": {"prompt": 0.00125 / 1000, "completion": 0.01 / 1000},
+        "context_window": 400000,
     },
-    "claude-3.5-sonnet": {
-        "id": "anthropic/claude-3.5-sonnet",
-        "name": "Claude 3.5 Sonnet",
+    "claude-sonnet-4.5": {
+        "id": "anthropic/claude-sonnet-4.5",
+        "name": "Claude Sonnet 4.5",
         "provider": "anthropic",
         "pricing": {"prompt": 0.003 / 1000, "completion": 0.015 / 1000},
-        "context_window": 200000,
+        "context_window": 1000000,
     },
-    "claude-3-opus": {
-        "id": "anthropic/claude-3-opus",
-        "name": "Claude 3 Opus",
+    "claude-opus-4.5": {
+        "id": "anthropic/claude-opus-4.5",
+        "name": "Claude Opus 4.5",
         "provider": "anthropic",
-        "pricing": {"prompt": 0.015 / 1000, "completion": 0.075 / 1000},
+        "pricing": {"prompt": 0.005 / 1000, "completion": 0.025 / 1000},
         "context_window": 200000,
     },
 }

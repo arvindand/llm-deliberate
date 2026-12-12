@@ -217,7 +217,7 @@ def de_anonymize_rankings(rankings: list[str], model_names: list[str]) -> list[s
         model_names: List of actual model names in original order
 
     Returns:
-        List of model names (e.g., ["openai/gpt-4o", "anthropic/claude-3.5-sonnet"])
+        List of model names (e.g., ["openai/gpt-4o", "anthropic/claude-sonnet-4.5"])
     """
     result = []
 

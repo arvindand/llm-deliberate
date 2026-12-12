@@ -104,9 +104,9 @@ function sortModelsWithTopPinned(models) {
 
   const fallbackTopIds = [
     'openai/gpt-4o',
-    'anthropic/claude-3.5-sonnet',
-    'anthropic/claude-3-opus',
-    'openai/gpt-4-turbo',
+    'anthropic/claude-sonnet-4.5',
+    'anthropic/claude-opus-4.5',
+    'openai/gpt-5.1',
   ]
   const fallbackTopIndex = new Map(fallbackTopIds.map((id, idx) => [id, idx]))
 
