@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 - 2026-12-12
+
+When OpenRouter’s model list is unavailable, the fallback list now includes GPT-5.1, Claude Sonnet 4.5 and Claude Opus 4.5 alongside GPT-4o. The UI uses the same choices. Existing experiment records stay as they are.
+
+Updated aiohttp, certifi, opentelemetry-api and Vite.
+
 ## 0.1.0 - 2026-10-31
 
 First tagged research release, including the existing deliberation, voting and cost-analysis workflows.

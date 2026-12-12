@@ -61,7 +61,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="LLM Deliberate",
     description="Research tool for multi-model deliberation and consensus algorithms",
-    version="0.1.0",
+    version="0.1.1",
     lifespan=lifespan,
 )
 
@@ -263,7 +263,7 @@ def merge_rankings_into_question(experiment: Experiment, question_id: str, ranki
 def root():
     return {
         "name": "LLM Deliberate",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "description": "Research tool for multi-model deliberation",
     }
 
