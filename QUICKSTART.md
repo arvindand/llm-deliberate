@@ -7,7 +7,7 @@ Get up and running with LLM Deliberate in minutes. This guide walks through all 
 ## Getting Started
 
 1. Start the app: `./start.sh`
-2. Open <http://localhost:5173>
+2. Open <http://127.0.0.1:5173>
 3. Have an OpenRouter API key configured (for automated collection)
 
 ---
@@ -92,7 +92,7 @@ Get up and running with LLM Deliberate in minutes. This guide walks through all 
 
 ### 7. Debate Format (API Only)
 
-- [ ] Open <http://localhost:8000/docs>
+- [ ] Open <http://127.0.0.1:8000/docs>
 - [ ] Use `POST /experiments/{id}/automate/debate`
 - [ ] Supply 2 debater models and a different judge model
 - [ ] Poll the returned job through the automation status endpoint

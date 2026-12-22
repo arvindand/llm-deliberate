@@ -2,9 +2,48 @@
 
 import csv
 import io
+import re
+import unicodedata
 from itertools import islice
+from urllib.parse import quote
 
 from .models import Experiment
+
+_UNSAFE_FILENAME_CATEGORIES = {"Cc", "Cf", "Cs", "Zl", "Zp"}
+
+
+def _clean_filename_part(value: str, limit: int) -> str:
+    """Replace path, whitespace, control and bidi characters so a name is safe in a filename."""
+    chars = (
+        "_"
+        if char in "/\\"
+        or char.isspace()
+        or unicodedata.category(char) in _UNSAFE_FILENAME_CATEGORIES
+        else char
+        for char in value
+    )
+    return re.sub(r"_+", "_", "".join(chars))[:limit].strip("._")
+
+
+def content_disposition(name: str, suffix: str, extension: str) -> str:
+    """Build a safe attachment Content-Disposition header for a user-named export.
+
+    ``name`` is user-controlled, so it is sanitised and length-limited, while ``suffix`` (an ID)
+    is always kept. The header carries an ASCII-only ``filename`` fallback plus a ``filename*``
+    value that is percent-encoded UTF-8, so Unicode names survive intact in modern clients.
+    """
+    parts = [_clean_filename_part(name, 80), _clean_filename_part(suffix, 100)]
+    stem = "_".join(part for part in parts if part) or "export"
+    filename = f"{stem}.{extension}"
+
+    ascii_stem = unicodedata.normalize("NFKD", stem).encode("ascii", "ignore").decode("ascii")
+    ascii_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", ascii_stem)
+    ascii_stem = re.sub(r"_+", "_", ascii_stem).strip("._") or "export"
+
+    return (
+        f'attachment; filename="{ascii_stem}.{extension}"; '
+        f"filename*=UTF-8''{quote(filename, safe='')}"
+    )
 
 
 def _get_metadata_value(metadata: dict | None, key: str) -> str:

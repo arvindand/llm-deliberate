@@ -1,6 +1,6 @@
 [project]
 name = "llm-deliberate"
-version = "0.1.1"
+version = "0.1.2"
 description = "Research tool for exploring multi-model deliberation and aggregation methods"
 readme = "README.md"
 license = { text = "MIT" }

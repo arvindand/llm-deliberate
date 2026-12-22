@@ -23,6 +23,7 @@ import {
 import { AutomatedResponseForm, AutomatedRankingForm, ResponseCard, AutomatedDeliberationForm, MarkdownRenderer, TabbedRoundView, AgreementMatrixHeatmap, DeliberationEvolutionView } from './components'
 import { estimateTokenCost } from './costs'
 import { outcomeLabel, responseLabel, scoreRows, scoreWidth } from './aggregationResults'
+import { catalogError } from './modelCatalog'
 
 const API_BASE = '/api'
 
@@ -394,7 +395,8 @@ function QuestionCard({ experimentId, question, onAddResponse, onAddRanking, onC
     })
   }, [question.chairman_synthesis])
 
-  const models = ['gpt-4o', 'claude-sonnet', 'gemini-pro', 'llama-3', 'mistral', 'deepseek']
+  // Suggestions come from models already saved on this question, never a hardcoded list.
+  const models = [...new Set((question.responses || []).map(r => r.model))]
   const typeColors = {
     factual: 'bg-blue-50 text-blue-700',
     reasoning: 'bg-purple-50 text-purple-700',
@@ -613,15 +615,18 @@ function QuestionCard({ experimentId, question, onAddResponse, onAddRanking, onC
 
         {showAddResponse && (
           <div className="mb-4 p-4 bg-[var(--bg-card)] rounded-lg border border-sepia/10 animate-slide-up">
-            <div className="grid grid-cols-2 gap-3 mb-3">
-              <select
+            <div className="mb-3">
+              <input
+                aria-label="Model ID"
+                list={`manual-response-models-${question.id}`}
                 value={newResponse.model}
                 onChange={(e) => setNewResponse({ ...newResponse, model: e.target.value })}
-                className="text-sm"
-              >
-                <option value="">Select model...</option>
-                {models.map(m => <option key={m} value={m}>{m}</option>)}
-              </select>
+                placeholder="Model ID (e.g. provider/model)"
+                className="w-full text-sm"
+              />
+              <datalist id={`manual-response-models-${question.id}`}>
+                {models.map(m => <option key={m} value={m} />)}
+              </datalist>
             </div>
             <textarea
               value={newResponse.content}
@@ -697,16 +702,18 @@ function QuestionCard({ experimentId, question, onAddResponse, onAddRanking, onC
         {showAddRanking && question.responses?.length > 0 && (
           <div className="mb-4 p-4 bg-parchment/50 rounded-lg border border-sepia/10 animate-slide-up">
             <div className="mb-3">
-              <label htmlFor="ranking-judge-model" className="block text-xs font-medium text-slate mb-1">Judge Model</label>
-              <select
-                id="ranking-judge-model"
+              <label htmlFor={`ranking-judge-model-${question.id}`} className="block text-xs font-medium text-slate mb-1">Judge Model</label>
+              <input
+                id={`ranking-judge-model-${question.id}`}
+                list={`manual-ranking-judges-${question.id}`}
                 value={newRanking.judge}
                 onChange={(e) => setNewRanking({ ...newRanking, judge: e.target.value })}
+                placeholder="Judge model ID"
                 className="w-full text-sm"
-              >
-                <option value="">Select judge...</option>
-                {models.map(m => <option key={m} value={m}>{m}</option>)}
-              </select>
+              />
+              <datalist id={`manual-ranking-judges-${question.id}`}>
+                {models.map(m => <option key={m} value={m} />)}
+              </datalist>
             </div>
             <div className="mb-3">
               <label htmlFor="ranking-ids" className="block text-xs font-medium text-slate mb-1">
@@ -1254,9 +1261,8 @@ function ChairmanSynthesisModal({ experimentId, questionId, question, onClose, o
     async function loadModels() {
       try {
         const response = await fetchAPI('/config/models')
-        if (!response.available) {
-          throw new Error(response.message || 'Model automation is unavailable')
-        }
+        const unavailable = catalogError(response)
+        if (unavailable) throw new Error(unavailable)
         setAvailableModels(response.models || [])
       } catch (err) {
         setError(`Failed to load models: ${err.message}`)

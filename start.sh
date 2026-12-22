@@ -36,7 +36,7 @@ cleanup() {
 trap cleanup SIGINT SIGTERM
 
 # Start backend
-echo "📡 Starting backend on http://localhost:8000..."
+echo "📡 Starting backend on http://127.0.0.1:8000..."
 $PYTHON_CMD -m backend.main &
 BACKEND_PID=$!
 
@@ -44,7 +44,7 @@ BACKEND_PID=$!
 sleep 2
 
 # Start frontend
-echo "🎨 Starting frontend on http://localhost:5173..."
+echo "🎨 Starting frontend on http://127.0.0.1:5173..."
 cd frontend
 npm run dev &
 FRONTEND_PID=$!
@@ -53,9 +53,9 @@ cd ..
 echo ""
 echo "✅ LLM Deliberate is running!"
 echo ""
-echo "   Frontend: http://localhost:5173"
-echo "   Backend:  http://localhost:8000"
-echo "   API Docs: http://localhost:8000/docs"
+echo "   Frontend: http://127.0.0.1:5173"
+echo "   Backend:  http://127.0.0.1:8000"
+echo "   API Docs: http://127.0.0.1:8000/docs"
 echo ""
 echo "Press Ctrl+C to stop."
 echo ""

@@ -1,10 +1,8 @@
 from pathlib import Path
 
 from backend.config import (
-    DEFAULT_MODELS,
     _normalize_available_models,
     _parse_model_from_openrouter,
-    get_model_config,
 )
 
 RETIRED_MODEL_IDS = {
@@ -12,14 +10,6 @@ RETIRED_MODEL_IDS = {
     "anthropic/claude-3.5-sonnet",
     "anthropic/claude-3-opus",
 }
-
-
-def test_fallback_models_exclude_retired_entries():
-    ids = {model["id"] for model in DEFAULT_MODELS.values()}
-
-    assert not ids & RETIRED_MODEL_IDS
-    assert {"anthropic/claude-sonnet-4.5", "anthropic/claude-opus-4.5"} <= ids
-    assert get_model_config("openai/gpt-5.1")["provider"] == "openai"
 
 
 def test_frontend_pinned_fallback_ids_exclude_retired_entries():

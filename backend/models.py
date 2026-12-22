@@ -96,9 +96,7 @@ class Experiment(BaseModel):
     created_at: datetime = Field(default_factory=utc_now)
 
     # Experiment configuration
-    models: list[str] = Field(
-        default_factory=lambda: ["gpt-4o", "claude-sonnet", "gemini-pro", "llama-3"]
-    )
+    models: list[str] = Field(default_factory=list)
 
     def get_question_by_id(self, question_id: str) -> Question | None:
         for q in self.questions:

@@ -93,6 +93,8 @@ async def fetch_models_from_openrouter() -> list[dict]:
 
                 # Parse and cache the models
                 parsed_models = [_parse_model_from_openrouter(m) for m in models]
+                if not parsed_models:
+                    return []
                 _models_cache = parsed_models
                 _models_cache_time = datetime.now(timezone.utc)
 
@@ -125,10 +127,7 @@ def get_models_sync() -> list[dict]:
                 return models
         except Exception as e:
             print(f"Error getting models synchronously: {e}")
-    else:
-        return list(DEFAULT_MODELS.values())
-
-    return list(DEFAULT_MODELS.values())
+    return []
 
 
 async def get_models_async() -> list[dict]:
@@ -138,7 +137,7 @@ async def get_models_async() -> list[dict]:
         return models
     if _models_cache is not None:
         return _models_cache
-    return list(DEFAULT_MODELS.values())
+    return []
 
 
 def _normalize_available_models(models: list[dict]) -> list[dict]:
@@ -169,40 +168,6 @@ def _normalize_available_models(models: list[dict]) -> list[dict]:
             }
         )
     return normalized
-
-
-# Default models as fallback (these are OpenRouter model IDs)
-DEFAULT_MODELS = {
-    "gpt-4o": {
-        "id": "openai/gpt-4o",
-        "name": "GPT-4o",
-        "provider": "openai",
-        # Stored as USD per token to match OpenRouter's pricing object.
-        "pricing": {"prompt": 0.0025 / 1000, "completion": 0.01 / 1000},
-        "context_window": 128000,
-    },
-    "gpt-5.1": {
-        "id": "openai/gpt-5.1",
-        "name": "GPT-5.1",
-        "provider": "openai",
-        "pricing": {"prompt": 0.00125 / 1000, "completion": 0.01 / 1000},
-        "context_window": 400000,
-    },
-    "claude-sonnet-4.5": {
-        "id": "anthropic/claude-sonnet-4.5",
-        "name": "Claude Sonnet 4.5",
-        "provider": "anthropic",
-        "pricing": {"prompt": 0.003 / 1000, "completion": 0.015 / 1000},
-        "context_window": 1000000,
-    },
-    "claude-opus-4.5": {
-        "id": "anthropic/claude-opus-4.5",
-        "name": "Claude Opus 4.5",
-        "provider": "anthropic",
-        "pricing": {"prompt": 0.005 / 1000, "completion": 0.025 / 1000},
-        "context_window": 200000,
-    },
-}
 
 
 def is_automation_available() -> bool:
@@ -238,11 +203,8 @@ def get_model_config(model_id: str) -> dict:
         if model["id"] == model_id:
             return model
 
-    # Check fallback models
-    for model in DEFAULT_MODELS.values():
-        if model["id"] == model_id:
-            return model
-
+    if not models:
+        raise ValueError(f"OpenRouter model catalog is unavailable for {model_id}")
     raise ValueError(f"Model {model_id} not found in OpenRouter")
 
 
@@ -282,14 +244,9 @@ def estimate_cost(model_id: str, input_tokens: int, output_tokens: int) -> float
 def get_available_models() -> list[dict]:
     """Get list of available models from OpenRouter with pricing.
 
-    Returns fresh data from OpenRouter if available, falls back to defaults.
+    Returns the last good catalog during outages, or an empty list on a cold start.
     """
-    models = get_models_sync()
-
-    if not models:
-        models = list(DEFAULT_MODELS.values())
-
-    return _normalize_available_models(models)
+    return _normalize_available_models(get_models_sync())
 
 
 async def get_available_models_async() -> list[dict]:

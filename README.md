@@ -149,7 +149,9 @@ cd frontend
 npm run dev
 ```
 
-Then open <http://localhost:5173>
+Then open <http://127.0.0.1:5173>. Keep the app on loopback. Anyone who can reach the API can modify experiments and use the configured OpenRouter key.
+
+If OpenRouter is unavailable, the app uses the last model list fetched during this session. With no cached list, you can still enter responses and rankings manually.
 
 ## Quick Feature Test
 
@@ -162,7 +164,7 @@ After starting the app, test these features:
 | Evolution View | Multi-round question → Toggle "Evolution" |
 | Agreement Heatmap | Rankings → "View Agreement" button |
 | Chairman Synthesis | Rankings → "Synthesize Final Answer" button |
-| Debate API | Open `http://localhost:8000/docs` → `POST /experiments/{id}/automate/debate` |
+| Debate API | Open `http://127.0.0.1:8000/docs` → `POST /experiments/{id}/automate/debate` |
 
 ## Reproducing an experiment
 
@@ -285,7 +287,7 @@ Query the same model N times with temperature=0.8 to sample diverse reasoning pa
 POST /experiments/{id}/automate/self-consistency
 {
   "question_id": "...",
-  "model": "anthropic/claude-sonnet-4",
+  "model": "<model-id-from-config-models>",
   "num_samples": 5
 }
 ```
@@ -297,7 +299,7 @@ Based on: Wang et al., 2022 - "Self-Consistency Improves Chain of Thought Reason
 Run adversarial deliberation where two models argue and a judge picks the winner. This
 workflow is currently available through the REST API rather than the UI.
 
-Use the interactive API documentation at <http://localhost:8000/docs>, or call:
+Use the interactive API documentation at <http://127.0.0.1:8000/docs>, or call:
 
 ```text
 POST /experiments/{id}/automate/debate

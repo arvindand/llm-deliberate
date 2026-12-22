@@ -4,6 +4,7 @@ import { Zap, Loader, AlertCircle, CheckCircle, ChevronDown, ChevronUp, ChevronR
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { estimateTokenCost } from './costs'
+import { catalogError, sortModels } from './modelCatalog'
 
 const API_BASE = '/api'
 
@@ -99,41 +100,12 @@ const MARKDOWN_COMPONENTS = {
   hr: (props) => <hr {...props} className="border-sepia/20 my-3" />,
 }
 
-function sortModelsWithTopPinned(models) {
-  const hasOpenRouterOrder = (models || []).some(m => Number.isFinite(m?.openrouter_order))
-
-  const fallbackTopIds = [
-    'openai/gpt-4o',
-    'anthropic/claude-sonnet-4.5',
-    'anthropic/claude-opus-4.5',
-    'openai/gpt-5.1',
-  ]
-  const fallbackTopIndex = new Map(fallbackTopIds.map((id, idx) => [id, idx]))
-
-  const getRank = hasOpenRouterOrder
-    ? (model) => (Number.isFinite(model?.openrouter_order) ? model.openrouter_order : Number.POSITIVE_INFINITY)
-    : (model) => (fallbackTopIndex.get(model?.id) ?? 1000)
-
-  const getProvider = (model) => (model?.id || '').split('/')[0] || ''
-  const getName = (model) => model?.name || model?.id || ''
-
-  return [...(models || [])].sort((a, b) => {
-    const aRank = getRank(a)
-    const bRank = getRank(b)
-    if (aRank !== bRank) return aRank - bRank
-
-    const aProvider = getProvider(a)
-    const bProvider = getProvider(b)
-    if (aProvider !== bProvider) return aProvider.localeCompare(bProvider)
-
-    return getName(a).localeCompare(getName(b))
-  })
-}
-
 async function fetchAvailableModels(setAvailable, setError, setLoading) {
   try {
     const response = await fetchAPI('/config/models')
     setAvailable(response.models || [])
+    const unavailable = catalogError(response)
+    if (unavailable) setError(unavailable)
   } catch (err) {
     setError(`Failed to load models: ${err.message}`)
   } finally {
@@ -414,7 +386,7 @@ export function AutomatedResponseForm({ experimentId, questionId, question, onJo
     const models = selectedProvider
       ? availableModels.filter(m => m.id.startsWith(`${selectedProvider}/`))
       : availableModels
-    return sortModelsWithTopPinned(models)
+    return sortModels(models)
   }, [availableModels, selectedProvider])
 
   return (
@@ -740,7 +712,7 @@ export function AutomatedRankingForm({ experimentId, questionId, question, onJob
     const models = selectedProvider
       ? availableModels.filter(m => m.id.startsWith(`${selectedProvider}/`))
       : availableModels
-    return sortModelsWithTopPinned(models)
+    return sortModels(models)
   }, [availableModels, selectedProvider])
 
   return (
@@ -1141,7 +1113,7 @@ export function AutomatedDeliberationForm({ experimentId, questionId, question, 
     const models = selectedProvider
       ? availableModels.filter(m => m.id.startsWith(`${selectedProvider}/`))
       : availableModels
-    return sortModelsWithTopPinned(models)
+    return sortModels(models)
   }, [availableModels, selectedProvider])
 
   const selectedPlural = selectedModels.length === 1 ? '' : 's'

@@ -19,7 +19,7 @@ from .aggregation import (
 )
 from .models import AggregationMethod, Experiment, Question, QuestionType, Ranking, Response
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 __all__ = [
     "Response",
     "Ranking",

@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
-from . import automation, config
+from . import __version__, automation, config
 from .aggregation import (
     AGGREGATION_METHODS,
     aggregate_rankings,
@@ -35,6 +35,9 @@ from .models import (
 ERR_QUESTION_NOT_FOUND = "Question not found"
 ERR_EXPERIMENT_NOT_FOUND = "Experiment not found"
 ERR_AUTOMATION_UNAVAILABLE = "Automation not available - API key not configured"
+ERR_MODEL_CATALOG_UNAVAILABLE = (
+    "OpenRouter model catalog is unavailable. Check your network connection and try again."
+)
 
 CSV_MEDIA_TYPE = "text/csv"
 
@@ -61,13 +64,13 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="LLM Deliberate",
     description="Research tool for multi-model deliberation and consensus algorithms",
-    version="0.1.1",
+    version=__version__,
     lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=["http://127.0.0.1:5173", "http://localhost:5173", "http://localhost:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -263,7 +266,7 @@ def merge_rankings_into_question(experiment: Experiment, question_id: str, ranki
 def root():
     return {
         "name": "LLM Deliberate",
-        "version": "0.1.1",
+        "version": __version__,
         "description": "Research tool for multi-model deliberation",
     }
 
@@ -541,7 +544,9 @@ def export_experiment(experiment_id: str, format: str = "json"):
             io.StringIO(csv_data),
             media_type=CSV_MEDIA_TYPE,
             headers={
-                "Content-Disposition": f"attachment; filename={experiment.name.replace(' ', '_')}_{experiment_id}.csv"
+                "Content-Disposition": export_utils.content_disposition(
+                    experiment.name, experiment_id, "csv"
+                )
             },
         )
     else:  # JSON
@@ -550,7 +555,9 @@ def export_experiment(experiment_id: str, format: str = "json"):
             io.BytesIO(json.dumps(json_data, indent=2, default=str).encode()),
             media_type="application/json",
             headers={
-                "Content-Disposition": f"attachment; filename={experiment.name.replace(' ', '_')}_{experiment_id}.json"
+                "Content-Disposition": export_utils.content_disposition(
+                    experiment.name, experiment_id, "json"
+                )
             },
         )
 
@@ -567,7 +574,9 @@ def export_experiment_rankings(experiment_id: str):
         io.StringIO(csv_data),
         media_type=CSV_MEDIA_TYPE,
         headers={
-            "Content-Disposition": f"attachment; filename={experiment.name.replace(' ', '_')}_{experiment_id}_rankings.csv"
+            "Content-Disposition": export_utils.content_disposition(
+                experiment.name, f"{experiment_id}_rankings", "csv"
+            )
         },
     )
 
@@ -591,7 +600,11 @@ def export_question(experiment_id: str, question_id: str, format: str = "json"):
         return StreamingResponse(
             io.StringIO(csv_data),
             media_type=CSV_MEDIA_TYPE,
-            headers={"Content-Disposition": f"attachment; filename=question_{question_id}.csv"},
+            headers={
+                "Content-Disposition": export_utils.content_disposition(
+                    "question", question_id, "csv"
+                )
+            },
         )
     else:
         return {
@@ -641,6 +654,14 @@ def get_agreement_matrix(experiment_id: str, question_id: str):
 # === Automation Endpoints ===
 
 
+async def get_model_catalog_or_503() -> list[dict]:
+    """Return the OpenRouter catalog (fresh or last successful), or fail with an actionable 503."""
+    models = await config.get_available_models_async()
+    if not models:
+        raise HTTPException(status_code=503, detail=ERR_MODEL_CATALOG_UNAVAILABLE)
+    return models
+
+
 @app.get("/config/models")
 async def get_available_models():
     """Get list of available models for automation."""
@@ -648,6 +669,13 @@ async def get_available_models():
         return {"available": False, "message": "OpenRouter API key not configured"}
 
     models = await config.get_available_models_async()
+    if not models:
+        return {
+            "available": True,
+            "models": [],
+            "catalog_unavailable": True,
+            "message": ERR_MODEL_CATALOG_UNAVAILABLE,
+        }
     return {"available": True, "models": models}
 
 
@@ -663,7 +691,7 @@ async def start_response_collection(experiment_id: str, req: AutomateResponsesRe
         raise HTTPException(status_code=404, detail=ERR_QUESTION_NOT_FOUND)
 
     # Validate models
-    available = await config.get_available_models_async()
+    available = await get_model_catalog_or_503()
     available_ids = {m["id"] for m in available}
     for model_id in req.models:
         if model_id not in available_ids:
@@ -695,7 +723,7 @@ async def start_ranking_collection(experiment_id: str, req: AutomateRankingsRequ
         raise HTTPException(status_code=400, detail="Question has no responses to rank")
 
     # Validate judges
-    available = await config.get_available_models_async()
+    available = await get_model_catalog_or_503()
     available_ids = {m["id"] for m in available}
     for judge_id in req.judges:
         if judge_id not in available_ids:
@@ -725,7 +753,7 @@ async def start_deliberation(experiment_id: str, req: DeliberateRequest):
         raise HTTPException(status_code=404, detail=ERR_QUESTION_NOT_FOUND)
 
     # Validate models
-    available = await config.get_available_models_async()
+    available = await get_model_catalog_or_503()
     available_ids = {m["id"] for m in available}
     for model_id in req.models:
         if model_id not in available_ids:
@@ -763,7 +791,7 @@ async def start_chairman_synthesis(
         raise HTTPException(status_code=400, detail="No rankings available for synthesis")
 
     # Validate chairman model
-    available = await config.get_available_models_async()
+    available = await get_model_catalog_or_503()
     available_ids = {m["id"] for m in available}
     if req.chairman_model not in available_ids:
         raise HTTPException(status_code=400, detail=f"Model not found: {req.chairman_model}")
@@ -811,7 +839,7 @@ async def start_self_consistency(experiment_id: str, req: SelfConsistencyRequest
     if not question:
         raise HTTPException(status_code=404, detail=ERR_QUESTION_NOT_FOUND)
 
-    available = await config.get_available_models_async()
+    available = await get_model_catalog_or_503()
     available_ids = {m["id"] for m in available}
     if req.model not in available_ids:
         raise HTTPException(status_code=400, detail=f"Model not found: {req.model}")
@@ -843,7 +871,7 @@ async def start_debate(experiment_id: str, req: DebateRequest):
     if not question:
         raise HTTPException(status_code=404, detail=ERR_QUESTION_NOT_FOUND)
 
-    available = await config.get_available_models_async()
+    available = await get_model_catalog_or_503()
     available_ids = {m["id"] for m in available}
 
     if len(set(req.debaters)) != len(req.debaters):
@@ -988,7 +1016,12 @@ async def stream_job_status(experiment_id: str, job_id: str):
     )
 
 
+def get_bind_host() -> str:
+    """Listen locally unless an explicit host is configured."""
+    return os.getenv("LLM_DELIBERATE_HOST") or "127.0.0.1"
+
+
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host=get_bind_host(), port=8000)
